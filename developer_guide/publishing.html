@@ -154,9 +154,11 @@ releases to PyPI. All distributions use the name <code class="docutils literal n
 <code class="docutils literal notranslate"><span class="pre">twine</span> <span class="pre">check</span> <span class="pre">--strict</span></code>, and installs each in a separate fresh virtual environment.
 Verification automatically discovers each plugin’s <code class="docutils literal notranslate"><span class="pre">plugin.toml</span></code> and installs
 CPU PyTorch, that plugin’s extra, and its test dependencies in a fresh environment
-per plugin. It checks dependencies and declared imports outside the checkout,
-then runs only that plugin’s tests against the installed package. Default tests
-require no GPUs or external services. See <a class="reference internal" href="adding-a-plugin.html"><span class="std std-doc">adding a plugin</span></a>
+per plugin. Verification upgrades LMCache to the latest PyPI version, including
+release candidates. Only LMCache opts into prereleases; other dependencies keep
+the default resolution policy. It checks dependencies and declared imports
+outside the checkout, then runs only that plugin’s tests against the installed
+package. Default tests require no GPUs or external services. See <a class="reference internal" href="adding-a-plugin.html"><span class="std std-doc">adding a plugin</span></a>
 for the directory and declaration contract.</p>
 <p>After publishing, a separate job downloads the exact wheel from the destination
 index with a bounded retry, compares its SHA-256 with the built wheel, and repeats
