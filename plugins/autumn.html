@@ -125,9 +125,12 @@
 <p>An LMCache L2 adapter backed by an <a class="reference external" href="https://github.com/journeymidnight/autumn-rs">autumn-rs</a>
 cluster: a distributed storage engine whose replicated, ordered KV layer holds
 the chunks. The cluster is shared, durable and large, so it serves as a warm
-tier that survives restarts and is shared across LMCache instances. The client
-reads and writes straight into the L1 buffers with the GIL released; there is
-no C++ extension to build.</p>
+tier that survives restarts and is shared across LMCache instances. The
+autumn-rs client’s <code class="docutils literal notranslate"><span class="pre">EventBatchClient</span></code> (Rust, from PyPI) implements the
+native-connector contract <code class="docutils literal notranslate"><span class="pre">NativeConnectorL2Adapter</span></code> drives: batches are
+submitted without blocking, a Rust worker thread moves the chunks straight
+from and into the L1 buffers, and completions arrive on one event fd. The
+plugin only maps LMCache’s keys; there is no extension to build.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p></p></th>
@@ -142,10 +145,10 @@ no C++ extension to build.</p>
 <td><p>Apache-2.0</p></td>
 </tr>
 <tr class="row-even"><td><p>LMCache</p></td>
-<td><p>&gt;= 0.5.7 (tested with 0.5.7.post1)</p></td>
+<td><p>&gt;= 0.5.7 (tested with 0.5.9rc3)</p></td>
 </tr>
 <tr class="row-odd"><td><p>autumn-rs client</p></td>
-<td><p>&gt;= 0.1.2</p></td>
+<td><p>&gt;= 0.4.0</p></td>
 </tr>
 <tr class="row-even"><td><p>Python</p></td>
 <td><p>&gt;= 3.11, Linux x86_64 / aarch64</p></td>
@@ -219,23 +222,19 @@ adapter <code class="docutils literal notranslate"><span class="pre">plugin</spa
 <td><p><code class="docutils literal notranslate"><span class="pre">""</span></code></p></td>
 <td><p>An autumn principal credential file, as <code class="docutils literal notranslate"><span class="pre">autumn-op</span> <span class="pre">principal-create</span></code> writes it. Required when authorization protects the namespace.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">num_workers</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
-<td><p>Batches queued or in flight (&gt; 0). The client runs gets and puts one batch at a time.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transport</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transport</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">"tcp"</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">"tcp"</span></code> or <code class="docutils literal notranslate"><span class="pre">"ucx"</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">direct</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">direct</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Read large values straight from the storage nodes instead of through the partition servers. Needs the client to reach the storage nodes.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ttl_secs</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ttl_secs</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 <td><p>Expiry of each stored chunk in seconds; <code class="docutils literal notranslate"><span class="pre">0</span></code> keeps chunks until they are evicted.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_capacity_gb</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_capacity_gb</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 <td><p>Max L2 capacity in GB for usage tracking / aggregate eviction. <code class="docutils literal notranslate"><span class="pre">0</span></code> disables tracking.</p></td>
 </tr>
@@ -268,7 +267,7 @@ cluster. Every adapter in them is built from an <code class="docutils literal no
 cluster when <code class="docutils literal notranslate"><span class="pre">AUTUMN_MANAGER</span></code> (<code class="docutils literal notranslate"><span class="pre">ip:port</span></code>) is set; add
 <code class="docutils literal notranslate"><span class="pre">AUTUMN_TRANSPORT=ucx</span></code> to run it over UCX through a registered arena, and
 <code class="docutils literal notranslate"><span class="pre">AUTUMN_CREDENTIAL_FILE</span></code> for a protected namespace.</p>
-<p>Validation status, with LMCache 0.5.7.post1 and autumn-rs 0.1.2 on one host:</p>
+<p>Validation status, with LMCache 0.5.9rc3 and autumn-rs 0.4.0 on one host:</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Check</p></th>
@@ -277,20 +276,18 @@ cluster when <code class="docutils literal notranslate"><span class="pre">AUTUMN
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Unit tests</p></td>
-<td><p>29 passed, 1 skipped (the live test)</p></td>
+<td><p>31 passed, 1 skipped (the live test)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Live test against a 3-node cluster, TCP</p></td>
 <td><p>passed</p></td>
 </tr>
 <tr class="row-even"><td><p>Live test against a 3-node cluster, UCX over RoCE</p></td>
-<td><p>passed</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lmcache</span> <span class="pre">server</span></code> with the plugin JSON above, UCX</p></td>
-<td><p>adapter created, L1 arena registered, clean shutdown</p></td>
+<td><p>passed; chunks in the L1 arena moved with no copy either way</p></td>
 </tr>
 </tbody>
 </table>
-<p>The same adapter code, built in-tree, was run end to end with vLLM 0.28 and
+<p>The previous version of this adapter (a Python thread-pool connector), built
+in-tree, was run end to end with vLLM 0.28 and
 LMCache’s MP connector: Qwen3-VL-32B, 6 documents of ~17K tokens, written by
 one instance and loaded by a fresh lmcache server and vLLM. All answers were
 correct, 99.1% of prefix tokens came from L2, and TTFT was 0.30 s over UCX,

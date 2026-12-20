@@ -152,7 +152,7 @@ project name. All server data volumes are removed by <code class="docutils liter
 service script and set <code class="docutils literal notranslate"><span class="pre">AUTUMN_MANAGER=ip:port</span></code> before running the shared command.
 <code class="docutils literal notranslate"><span class="pre">AUTUMN_NAMESPACE</span></code> can select another prepared namespace. Without the manager,
 the live test skips when explicitly selected.</p>
-<p>The fixture owns the adapter JSON and <code class="docutils literal notranslate"><span class="pre">BatchClient.exists</span></code> probe, translating
+<p>The fixture owns the adapter JSON and an <code class="docutils literal notranslate"><span class="pre">EventBatchClient</span></code> existence probe, translating
 LMCache object keys to Autumn’s bucketed storage keys. All correctness
 assertions and LMCache process management remain in the shared Python code.</p>
 <p>The backend image is pinned by digest. The deployment is adapted from
